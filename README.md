@@ -2723,6 +2723,83 @@ write_db mux_detailed_route.odb
 
 exit
 ```
+---
+
+## STEP 8.1 — Exporting the Final DEF from OpenROAD
+
+### Objective
+
+After completing detailed routing, export the final physical design database (`.odb`) into a DEF (Design Exchange Format) file.
+
+This DEF file will be imported into **Magic VLSI** to reconstruct the complete physical layout using the SKY130 standard-cell library.
+
+### Step 1 — Launch OpenROAD
+
+```bash
+openroad
+```
+
+### Step 2 — Load the Detailed Routed Database
+
+```tcl
+read_db mux_detailed_route.odb
+```
+
+This loads the final routed design, including:
+- Standard-cell placement
+- IO pin placement
+- Metal routing
+- Vias and connectivity
+
+### Step 3 — Export the DEF File
+
+Execute:
+
+```tcl
+write_def mux_final.def
+```
+
+This converts the current OpenROAD physical database into a DEF file.
+
+### Step 4 — Exit OpenROAD
+
+```tcl
+exit
+```
+
+### Step 5 — Verify the Generated DEF
+
+Back in the Linux terminal:
+
+```bash
+ls -lh mux_final.def
+```
+
+You should now have:
+
+```text
+mux_detailed_route.odb
+mux_final.def
+```
+
+### Output of STEP 8.1
+
+The final routed DEF file is now ready to be imported into Magic.
+
+```text
+mux_detailed_route.odb
+          |
+          v
+    OpenROAD
+          |
+          v
+  write_def mux_final.def
+          |
+          v
+      Magic VLSI
+```
+
+**Important Note:** Always export the DEF after detailed routing. Exporting it from an earlier database may result in missing vias or incomplete routing information during Magic import.
 
 ### Common Errors We Encountered
 
