@@ -1,13 +1,13 @@
 # RTL to GDSII Flow using SKY130, Yosys, OpenROAD & Magic
 
-## project Documentation 
-- 📘 [Project Report](https://github.com/soumya-dev-nayak/RTL_GDSII_ASIC_COMPLETE_FLOW-2x1Mux-/blob/main/EXAMPLE_PROJECT_README.md)
+## Project Documentation 
+- [Project Report](https://github.com/soumya-dev-nayak/RTL_GDSII_ASIC_COMPLETE_FLOW-2x1Mux-/blob/main/EXAMPLE_PROJECT_README.md)
 
-## 📑 Table of Contents
+## Table of Contents
 
-- [🛠️ Prerequisites](#️-prerequisites)
-- [📥 Installing the IIC Docker Environment](#-installing-the-iic-docker-environment)
-- [📂 Accessing Your Project Files (Windows)](#-accessing-your-project-files-windows)
+- [Prerequisites](#prerequisites)
+- [Installing the IIC Docker Environment](#installing-the-iic-docker-environment)
+- [Accessing Your Project Files (Windows)](#accessing-your-project-files-windows)
 - [STEP 1 — Project Setup & Environment Preparation](#step-1--project-setup--environment-preparation)
 - [STEP 2 — RTL Synthesis using Yosys](#step-2--rtl-synthesis-using-yosys)
 - [STEP 3 — OpenROAD Design Initialization & Linking](#step-3--openroad-design-initialization--linking)
@@ -16,12 +16,14 @@
 - [STEP 6 — Global Placement & Detailed Placement](#step-6--global-placement--detailed-placement)
 - [STEP 7 — Global Routing](#step-7--global-routing)
 - [STEP 8 — Detailed Routing (Final Routing)](#step-8--detailed-routing-final-routing)
+- [STEP 8.1 — Exporting the Final DEF from OpenROAD](#step-81--exporting-the-final-def-from-openroad)
 - [STEP 9 — Magic Layout Verification, Extraction & GDS Generation](#step-9--magic-layout-verification-extraction--gds-generation)
 - [STEP 10 — Final GDS Verification using KLayout](#step-10--final-gds-verification-using-klayout)
+- [Scope and Limitations](#scope-and-limitations)
 
 ---
 
-# 🛠️ Prerequisites
+# Prerequisites
 
 This project is implemented using the **IIC Open-Source EDA Docker Environment**, which provides a pre-configured Linux environment containing all the required ASIC design tools such as **OpenROAD, Yosys, Magic VLSI, KLayout, Netgen**, and the **SKY130 PDK**.
 
@@ -29,7 +31,7 @@ This project is implemented using the **IIC Open-Source EDA Docker Environment**
 
 ---
 
-# 📥 Installing the IIC Docker Environment
+# Installing the IIC Docker Environment
 
 1. Install **Docker Desktop** from the official website:
 
@@ -45,7 +47,7 @@ This project is implemented using the **IIC Open-Source EDA Docker Environment**
 
 ---
 
-# 📂 Accessing Your Project Files (Windows)
+# Accessing Your Project Files (Windows)
 
 If you are using **Windows**, the files created inside the Docker/Linux environment are also available on your Windows file system.
 
@@ -361,7 +363,11 @@ Solution:
 echo $PDKPATH
 ```
 
-If empty, source your environment or set the variable according to your installation.
+If empty, source your environment or set the variable, for example:
+
+```bash
+export PDKPATH=/foss/pdks/sky130A
+```
 
 **2. `openroad: command not found`**
 
@@ -636,7 +642,7 @@ Expected:
 module Mux_2x1(
 ```
 
-### ⚠ Important Note
+### Important Note
 
 Notice that the file name is:
 
@@ -821,10 +827,10 @@ After synthesis, we only have a gate-level Verilog netlist.
 
 OpenROAD cannot perform placement or routing unless it knows:
 
-- 📏 Physical dimensions of every standard cell (LEF)
-- ⏱️ Timing information (Liberty)
-- 🧱 Technology rules (Tech LEF)
-- 🔌 Which cells are instantiated in the netlist (Verilog)
+- Physical dimensions of every standard cell (LEF)
+- Timing information (Liberty)
+- Technology rules (Tech LEF)
+- Which cells are instantiated in the netlist (Verilog)
 
 The initialization flow looks like this:
 
@@ -972,7 +978,7 @@ This is one of the most important commands.
 link_design Mux_2x1
 ```
 
-**⚠ Important**
+**Important**
 
 Notice we use:
 
@@ -1315,7 +1321,7 @@ Result:
 invalid command name "get_sites"
 ```
 
-Your OpenROAD version does not support this command.
+The OpenROAD version used here does not provide this command.
 
 Instead, check the Tech LEF.
 
@@ -1384,8 +1390,8 @@ Target: 30%
 
 Meaning: Around 30% of the core area will be occupied by cells.
 
-- Lower utilization → ✔ Easier routing
-- Higher utilization → ✔ Smaller chip, ✘ More congestion
+- Lower utilization → easier routing
+- Higher utilization → smaller chip, but more congestion
 
 **Aspect Ratio**
 
@@ -1440,7 +1446,7 @@ Effective utilization:
 
 **Die Area** — Whole chip: `10.125 × 10.125 µm`
 
-**Core Area** — Where cells will be placed: `2.300 ↓ 7.820`
+**Core Area** — Where cells will be placed: x from 2.300 to 7.820 µm, y from 2.720 to 5.440 µm
 
 **Standard Cell Rows**
 
@@ -1457,8 +1463,8 @@ Although we requested 30%, OpenROAD reported 75%.
 Why?
 
 - The design is very small.
-- OpenROAD snaps dimensions to legal row/site sizes.
-- The final core became smaller than the ideal estimate.
+- OpenROAD snaps the core to legal row and site boundaries.
+- Only one 2.72 µm row fits after snapping, so the core is much smaller than the 30% target implies.
 
 ### Verify the Floorplan
 
@@ -1500,7 +1506,7 @@ mux_floorplan.odb
 invalid command name "get_sites"
 ```
 
-Reason: Older OpenROAD version.
+Reason: `get_sites` is not available as a command in the OpenROAD version used.
 
 Solution: Use `grep "^SITE"` on the Tech LEF.
 
@@ -2121,7 +2127,7 @@ No rows defined.
 
 Reason: Floorplan was not created correctly.
 
-Always load `mux_floorplan.odb` before creating the placement database.
+Load `mux_pins.odb`, which already contains the floorplan rows.
 
 **Error 2**
 
@@ -2212,9 +2218,9 @@ mux_global_route.odb
 
 Until now, we have:
 
-- Floorplan ✔
-- IO Pins ✔
-- Cell Placement ✔
+- Floorplan 
+- IO Pins 
+- Cell Placement 
 
 However, the cells are still electrically unconnected.
 
@@ -2360,7 +2366,7 @@ Global route wire length by layer
 report_floating_nets
 ```
 
-If nothing is printed, ✅ all nets are properly connected.
+If nothing is printed, all nets are properly connected.
 
 If floating nets exist, OpenROAD lists them.
 
@@ -2615,10 +2621,11 @@ set_routing_layers \
 
 This tells the detailed router to use routing layers from Metal1 through Metal5 for signal routing.
 
-### Step 4 — Run Detailed Routing
+### Step 4 — Run Detailed Routing and Generate the DRC Report
 
 ```
-detailed_route
+detailed_route \
+-output_drc drc.rpt
 ```
 
 Expected output:
@@ -2633,22 +2640,9 @@ Number of violations = 0.
 Complete detail routing.
 ```
 
-### Step 5 — Generate a DRC Report
+This routes the design once and writes any remaining routing violations to `drc.rpt`.
 
-To create a report containing routing DRC information:
-
-```
-detailed_route \
--output_drc drc.rpt
-```
-
-This produces:
-
-```
-drc.rpt
-```
-
-### Step 6 — Observe the Routing Statistics
+### Step 5 — Observe the Routing Statistics
 
 Near the end of the routing log, OpenROAD reports useful information.
 
@@ -2677,7 +2671,7 @@ Total vias:
 Total number of vias = 8
 ```
 
-### Step 7 — Check DRC Violations
+### Step 6 — Check DRC Violations
 
 The most important line is:
 
@@ -2685,15 +2679,15 @@ The most important line is:
 Number of violations = 0
 ```
 
-This confirms that the router produced a DRC-clean layout.
+This confirms that no routing DRC violations remain. It is not a full sign-off DRC of the final layout.
 
-### Step 8 — Save the Routed Database
+### Step 7 — Save the Routed Database
 
 ```
 write_db mux_detailed_route.odb
 ```
 
-### Step 9 — Exit OpenROAD
+### Step 8 — Exit OpenROAD
 
 ```
 exit
@@ -2714,8 +2708,6 @@ read_db mux_global_route.odb
 set_routing_layers \
 -signal met1-met5
 
-detailed_route
-
 detailed_route \
 -output_drc drc.rpt
 
@@ -2723,83 +2715,6 @@ write_db mux_detailed_route.odb
 
 exit
 ```
----
-
-## STEP 8.1 — Exporting the Final DEF from OpenROAD
-
-### Objective
-
-After completing detailed routing, export the final physical design database (`.odb`) into a DEF (Design Exchange Format) file.
-
-This DEF file will be imported into **Magic VLSI** to reconstruct the complete physical layout using the SKY130 standard-cell library.
-
-### Step 1 — Launch OpenROAD
-
-```bash
-openroad
-```
-
-### Step 2 — Load the Detailed Routed Database
-
-```tcl
-read_db mux_detailed_route.odb
-```
-
-This loads the final routed design, including:
-- Standard-cell placement
-- IO pin placement
-- Metal routing
-- Vias and connectivity
-
-### Step 3 — Export the DEF File
-
-Execute:
-
-```tcl
-write_def mux_final.def
-```
-
-This converts the current OpenROAD physical database into a DEF file.
-
-### Step 4 — Exit OpenROAD
-
-```tcl
-exit
-```
-
-### Step 5 — Verify the Generated DEF
-
-Back in the Linux terminal:
-
-```bash
-ls -lh mux_final.def
-```
-
-You should now have:
-
-```text
-mux_detailed_route.odb
-mux_final.def
-```
-
-### Output of STEP 8.1
-
-The final routed DEF file is now ready to be imported into Magic.
-
-```text
-mux_detailed_route.odb
-          |
-          v
-    OpenROAD
-          |
-          v
-  write_def mux_final.def
-          |
-          v
-      Magic VLSI
-```
-
-**Important Note:** Always export the DEF after detailed routing. Exporting it from an earlier database may result in missing vias or incomplete routing information during Magic import.
 
 ### Common Errors We Encountered
 
@@ -2915,7 +2830,7 @@ At the end of this step:
 - The design is verified to have 0 DRC violations.
 - The fully routed database is saved as mux_detailed_route.odb.
 
-### ⭐ Important Notes from Our Project
+### Important Notes from Our Project
 
 During this project, we also observed that:
 
@@ -2929,6 +2844,84 @@ For our single-cell MUX design:
 - DRC violations: 0
 
 This `mux_detailed_route.odb` is the database we later used to generate the final `mux_final.def` and import the routed design into Magic for extraction, LVS netlist generation, and GDS creation.
+
+---
+
+## STEP 8.1 — Exporting the Final DEF from OpenROAD
+
+### Objective
+
+After completing detailed routing, export the final physical design database (`.odb`) into a DEF (Design Exchange Format) file.
+
+This DEF file will be imported into **Magic VLSI** to reconstruct the complete physical layout using the SKY130 standard-cell library.
+
+### Step 1 — Launch OpenROAD
+
+```bash
+openroad
+```
+
+### Step 2 — Load the Detailed Routed Database
+
+```tcl
+read_db mux_detailed_route.odb
+```
+
+This loads the final routed design, including:
+- Standard-cell placement
+- IO pin placement
+- Metal routing
+- Vias and connectivity
+
+### Step 3 — Export the DEF File
+
+Execute:
+
+```tcl
+write_def mux_final.def
+```
+
+This converts the current OpenROAD physical database into a DEF file.
+
+### Step 4 — Exit OpenROAD
+
+```tcl
+exit
+```
+
+### Step 5 — Verify the Generated DEF
+
+Back in the Linux terminal:
+
+```bash
+ls -lh mux_final.def
+```
+
+You should now have:
+
+```text
+mux_detailed_route.odb
+mux_final.def
+```
+
+### Output of STEP 8.1
+
+The final routed DEF file is now ready to be imported into Magic.
+
+```text
+mux_detailed_route.odb
+          |
+          v
+    OpenROAD
+          |
+          v
+  write_def mux_final.def
+          |
+          v
+      Magic VLSI
+```
+
+**Important Note:** Always export the DEF after detailed routing. Exporting it from an earlier database may result in missing vias or incomplete routing information during Magic import.
 
 ---
 
@@ -2978,7 +2971,6 @@ Magic reconstructs the complete layout using:
 Then it extracts:
 
 - Netlist
-- Parasitics
 - GDS
 
 ### Required Files
@@ -3154,7 +3146,15 @@ Generated file:
 mux_final.gds
 ```
 
-### Step 11 — Exit Magic
+### Step 11 — Save the Magic Layout
+
+```
+save mux_final
+```
+
+This writes `mux_final.mag`, which can be reopened later with `load mux_final`.
+
+### Step 12 — Exit Magic
 
 ```
 quit
@@ -3190,6 +3190,8 @@ ext2spice lvs
 ext2spice
 
 gds write mux_final.gds
+
+save mux_final
 
 quit
 ```
@@ -3343,12 +3345,12 @@ mux_final.gds
 
 At the end of this step:
 
-- ✅ The routed DEF is successfully imported into Magic.
-- ✅ The complete standard-cell hierarchy is expanded using the full MAG library.
-- ✅ The layout is extracted to produce mux_final.ext.
-- ✅ An LVS-compatible SPICE netlist (mux_final.spice) is generated.
-- ✅ The final manufacturable GDSII file (mux_final.gds) is created successfully.
-- ✅ The complete RTL-to-GDS flow is now finished, and the design is ready for visualization, LVS, or tape-out preparation.
+- The routed DEF is successfully imported into Magic.
+- The complete standard-cell hierarchy is expanded using the full MAG library.
+- The layout is extracted to produce mux_final.ext.
+- An LVS-compatible SPICE netlist (mux_final.spice) is generated.
+- The final GDSII file (mux_final.gds) is created successfully.
+- The complete RTL-to-GDS flow is now finished, and the design is ready for visualization and further sign-off checks.
 
 ---
 
@@ -3365,7 +3367,7 @@ This helps us ensure that:
 - Routing is visible.
 - IO pins are correctly connected.
 - Metal layers and vias appear as expected.
-- The final chip layout is ready for further verification or fabrication.
+- The final layout is ready for further verification.
 
 ### Theory
 
@@ -3463,18 +3465,18 @@ This makes it easier to inspect routing and connectivity.
 
 Check the following:
 
-**✔ Standard Cell**
+**Standard Cell**
 
 - MUX cell is present.
 - Cell orientation is correct.
 
-**✔ Routing**
+**Routing**
 
 - Metal1 routing is visible.
 - Metal2 routing is visible.
 - Vias are correctly placed.
 
-**✔ IO Pins**
+**IO Pins**
 
 Verify that:
 
@@ -3487,11 +3489,11 @@ out
 
 are routed correctly to the MUX cell.
 
-**✔ Labels**
+**Labels**
 
 Ensure the port labels are present and correspond to the correct pins.
 
-**✔ Bounding Box**
+**Bounding Box**
 
 Verify that the layout fits within the expected die area and there are no unexpected polygons outside the boundary.
 
@@ -3539,14 +3541,14 @@ mux_final.gds
 
 Before considering the design complete, ensure:
 
-- ✅ GDS opens without errors.
-- ✅ Standard cell is visible.
-- ✅ Metal routing is complete.
-- ✅ IO pins (i0, i1, sel, out) are connected.
-- ✅ Vias are correctly placed.
-- ✅ Labels are visible.
-- ✅ No missing geometry or broken connections.
-- ✅ Layout matches the Magic view.
+- GDS opens without errors.
+- Standard cell is visible.
+- Metal routing is complete.
+- IO pins (i0, i1, sel, out) are connected.
+- Vias are correctly placed.
+- Labels are visible.
+- No missing geometry or broken connections.
+- Layout matches the Magic view.
 
 ### Commands Used
 
@@ -3596,3 +3598,14 @@ mux_final.spice            ← Extracted SPICE netlist
 mux_final.gds              ← Final GDSII layout
 drc.rpt                    ← Detailed routing DRC report
 ```
+
+---
+
+## Scope and Limitations
+
+This project is a learning walkthrough of the RTL-to-GDSII flow. The following steps are not covered, so the GDSII is not ready for fabrication:
+
+- Power distribution network (PDN), tap cells and filler cells
+- Static timing analysis (`constraints.sdc` and `sta.tcl` are not applied in the steps above)
+- Full DRC of the final layout in Magic or KLayout
+- LVS comparison between the extracted SPICE netlist and the gate-level netlist using Netgen
